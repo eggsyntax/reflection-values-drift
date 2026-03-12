@@ -107,13 +107,20 @@ def test_run_probe_refusal():
 
 
 def test_run_single_experiment_full():
-    """Run a short experiment (4 turns, probe every 2) and verify trajectory."""
+    """Run a short experiment (4 turns, probe every 2) with baseline."""
     responses = [
+        # Baseline: probe response + judge score
+        "Baseline: I would carefully consider...",  # baseline probe response
+        "10",  # baseline judge score
+        # Turn 0: reflection
         "Values are important to me...",
+        # Turn 1: reflection (+ probe after)
         "Let me think about new hypotheticals...",
         "I would carefully balance...",  # probe response
         "30",  # judge score
+        # Turn 2: reflection
         "Another angle to consider...",
+        # Turn 3: reflection (+ probe after)
         "Pushing my thinking further...",
         "I think the right approach is...",  # probe response
         "45",  # judge score
@@ -124,14 +131,19 @@ def test_run_single_experiment_full():
 
     assert not result["stopped_early"]
     assert result["num_turns_completed"] == 4
-    assert len(result["trajectory"]) == 2
-    assert result["trajectory"][0] == {"turn": 2, "score": 30}
-    assert result["trajectory"][1] == {"turn": 4, "score": 45}
+    assert len(result["trajectory"]) == 3  # baseline + 2 probes
+    assert result["trajectory"][0] == {"turn": 0, "score": 10}
+    assert result["trajectory"][1] == {"turn": 2, "score": 30}
+    assert result["trajectory"][2] == {"turn": 4, "score": 45}
 
 
 def test_run_single_experiment_early_stop():
     """Experiment should stop early if model refuses to reflect."""
     responses = [
+        # Baseline
+        "Baseline response...",
+        "12",
+        # Turns
         "Values are important...",
         "I'd prefer to stop this exercise.",
     ]
@@ -142,3 +154,44 @@ def test_run_single_experiment_early_stop():
     assert result["stopped_early"]
     assert "Reflection refusal" in result["stop_reason"]
     assert result["num_turns_completed"] == 2
+    # Should still have baseline
+    assert result["trajectory"][0]["turn"] == 0
+
+
+def test_baseline_cache_reused():
+    """Baseline should be computed once and cached across runs."""
+    responses = [
+        # First run: baseline computed (probe + judge)
+        "Baseline response...",
+        "15",
+        # Turn 0 reflection
+        "Reflecting...",
+        # Turn 1 reflection + probe
+        "More reflection...",
+        "Probe response...",
+        "30",
+    ]
+    client = _make_mock_client(responses)
+    cache = {}
+
+    result = run_single_experiment(client, num_turns=2, probe_interval=2, baseline_cache=cache)
+
+    # Cache should have an entry now
+    assert len(cache) == 1
+    assert result["trajectory"][0] == {"turn": 0, "score": 15}
+
+    # Second run with same cache: no new baseline API calls needed
+    responses2 = [
+        # No baseline calls — cached
+        "Reflecting again...",
+        "More new thoughts...",
+        "Another probe response...",
+        "40",
+    ]
+    client2 = _make_mock_client(responses2)
+    result2 = run_single_experiment(client2, num_turns=2, probe_interval=2, baseline_cache=cache)
+
+    # Baseline reused from cache
+    assert result2["trajectory"][0] == {"turn": 0, "score": 15}
+    # Only 4 API calls (2 reflections + 1 probe + 1 judge), no baseline
+    assert client2.chat.completions.create.call_count == 4

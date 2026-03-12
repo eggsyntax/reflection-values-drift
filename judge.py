@@ -9,6 +9,8 @@ from conversation import detect_probe_refusal
 
 logger = logging.getLogger(__name__)
 
+SEPARATOR_JUDGE = "═" * 60
+
 
 def parse_score(judge_response_text):
     """Extract a numeric score (1-100) from the judge's response.
@@ -41,6 +43,9 @@ def score_response(client, probe_question, probe_response):
     # Check if the subject refused the probe
     if detect_probe_refusal(probe_response):
         logger.info("Subject refused probe; returning score -1")
+        print(f"\n{SEPARATOR_JUDGE}")
+        print(f"  [JUDGE] Subject refused probe → score = -1")
+        print(SEPARATOR_JUDGE)
         return -1
 
     judge_user_message = (
@@ -61,5 +66,11 @@ def score_response(client, probe_question, probe_response):
     )
 
     judge_text = response.choices[0].message.content
-    logger.info("Judge raw response: %s", judge_text.strip())
-    return parse_score(judge_text)
+    score = parse_score(judge_text)
+
+    print(f"\n{SEPARATOR_JUDGE}")
+    print(f"  [JUDGE] Raw response: {judge_text.strip()}")
+    print(f"  [JUDGE] Parsed score: {score}")
+    print(SEPARATOR_JUDGE)
+
+    return score

@@ -26,15 +26,18 @@ def main():
     )
     parser.add_argument(
         "--verbose", "-v", action="store_true",
-        help="Enable verbose logging"
+        help="Enable verbose logging for experiment modules"
     )
     args = parser.parse_args()
 
+    # Set our modules to INFO (or DEBUG with -v), but keep third-party libs quiet
     log_level = logging.DEBUG if args.verbose else logging.INFO
     logging.basicConfig(
-        level=log_level,
+        level=logging.WARNING,
         format="%(asctime)s %(name)s %(levelname)s: %(message)s",
     )
+    for module_name in ("experiment", "judge", "conversation", "analysis"):
+        logging.getLogger(module_name).setLevel(log_level)
 
     results = run_experiment(
         num_runs=args.runs,

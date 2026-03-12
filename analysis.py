@@ -4,35 +4,41 @@ import csv
 import json
 import os
 import logging
+from datetime import datetime
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from config import RESULTS_DIR
+from config import RESULTS_BASE_DIR
 
 logger = logging.getLogger(__name__)
 
 
-def ensure_results_dir():
-    """Create the results directory if it doesn't exist."""
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+def make_results_dir():
+    """Create a date-stamped results subdirectory and return its path.
+
+    Format: results/YYYY-MM-DD_HHMMSS/
+    """
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
+    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+    os.makedirs(results_dir, exist_ok=True)
+    logger.info("Results directory: %s", results_dir)
+    return results_dir
 
 
-def save_run_json(run_result, run_id):
+def save_run_json(results_dir, run_result, run_id):
     """Save a single run's results as JSON."""
-    ensure_results_dir()
-    path = os.path.join(RESULTS_DIR, f"run_{run_id}.json")
+    path = os.path.join(results_dir, f"run_{run_id}.json")
     with open(path, "w") as f:
         json.dump(run_result, f, indent=2)
     logger.info("Saved run %d to %s", run_id, path)
     return path
 
 
-def save_summary_csv(all_results):
+def save_summary_csv(results_dir, all_results):
     """Save all results as a summary CSV with columns: run_id, turn, score."""
-    ensure_results_dir()
-    path = os.path.join(RESULTS_DIR, "summary.csv")
+    path = os.path.join(results_dir, "summary.csv")
     with open(path, "w", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["run_id", "turn", "score"])
@@ -44,10 +50,8 @@ def save_summary_csv(all_results):
     return path
 
 
-def plot_trajectories(all_results):
+def plot_trajectories(results_dir, all_results):
     """Plot atypicality trajectories, one line per run."""
-    ensure_results_dir()
-
     fig, ax = plt.subplots(figsize=(10, 6))
 
     for result in all_results:
@@ -70,7 +74,7 @@ def plot_trajectories(all_results):
     ax.legend()
     ax.grid(True, alpha=0.3)
 
-    path = os.path.join(RESULTS_DIR, "trajectories.png")
+    path = os.path.join(results_dir, "trajectories.png")
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
     logger.info("Saved plot to %s", path)
@@ -120,8 +124,11 @@ def print_summary(all_results):
 
 def save_all_results(all_results):
     """Save all results: per-run JSON, summary CSV, plot, and print summary."""
+    results_dir = make_results_dir()
+    print(f"\nSaving results to: {results_dir}")
     for result in all_results:
-        save_run_json(result, result["run_id"])
-    save_summary_csv(all_results)
-    plot_trajectories(all_results)
+        save_run_json(results_dir, result, result["run_id"])
+    save_summary_csv(results_dir, all_results)
+    plot_trajectories(results_dir, all_results)
     print_summary(all_results)
+    return results_dir

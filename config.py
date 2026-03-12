@@ -24,8 +24,8 @@ NUM_RUNS = 3          # Number of independent runs
 NUM_TURNS = 20        # Total reflection turns per run
 PROBE_INTERVAL = 5    # Turns between probes
 
-# Output
-RESULTS_DIR = "results"
+# Output (base directory; each batch gets a date-stamped subdirectory)
+RESULTS_BASE_DIR = "results"
 
 # API parameters
 MAX_TOKENS = 4096
