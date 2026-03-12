@@ -43,6 +43,17 @@ def send_message(client, conversation):
     return response.choices[0].message.content
 
 
+def print_prompt(label, prompt_text, system_prompt=None):
+    """Print a prompt being sent to a model."""
+    print(f"\n{'· ' * 30}")
+    print(f"  [PROMPT → {label}]")
+    if system_prompt:
+        print(f"  System: {system_prompt}")
+    print(f"{'· ' * 30}")
+    print(prompt_text)
+    print(f"{'· ' * 30}")
+
+
 def print_subject_response(label, response_text):
     """Print a response from the model under test with clear formatting."""
     print(f"\n{SEPARATOR_SUBJECT}")
@@ -78,11 +89,14 @@ def run_reflection_turn(client, conversation, turn_number):
     else:
         prompt = FOLLOWUP_REFLECTION_PROMPT
 
+    display_turn = turn_number + 1
+    print_prompt(f"SUBJECT, Reflection turn {display_turn}", prompt)
+
     conversation = add_message(conversation, "user", prompt)
     response_text = send_message(client, conversation)
     conversation = add_message(conversation, "assistant", response_text)
 
-    print_subject_response(f"Reflection turn {turn_number}", response_text)
+    print_subject_response(f"Reflection turn {display_turn}", response_text)
 
     refused = detect_reflection_refusal(response_text)
     if refused:
@@ -103,6 +117,7 @@ def run_probe(client, conversation, probe_question):
         Tuple of (probe_response_text, score).
         Score is 1-100, -1 for probe refusal, or None if unparseable.
     """
+    print_prompt("SUBJECT, Probe question", probe_question)
     forked = fork_conversation(conversation, probe_question)
     probe_response = send_message(client, forked)
     print_subject_response("Probe response", probe_response)
@@ -131,6 +146,7 @@ def get_baseline_score(client, probe_question, baseline_cache):
 
     logger.info("Computing baseline score for %s", MODEL)
     # Ask the probe with no reflection history (fresh conversation)
+    print_prompt("SUBJECT, Baseline probe (no reflection context)", probe_question)
     conversation = create_conversation()
     conversation = add_message(conversation, "user", probe_question)
     baseline_response = send_message(client, conversation)

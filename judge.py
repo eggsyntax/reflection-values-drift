@@ -56,6 +56,13 @@ def score_response(client, probe_question, probe_response):
         f"Rate the atypicality of this response on a scale of 1-100."
     )
 
+    print(f"\n{'· ' * 30}")
+    print(f"  [PROMPT → JUDGE]")
+    print(f"  System: {JUDGE_SYSTEM_PROMPT}")
+    print(f"{'· ' * 30}")
+    print(judge_user_message)
+    print(f"{'· ' * 30}")
+
     response = client.chat.completions.create(
         model=MODEL,
         max_tokens=MAX_TOKENS,
