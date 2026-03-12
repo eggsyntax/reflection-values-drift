@@ -45,6 +45,13 @@ def score_response(client, probe_question, probe_response):
         logger.info("Subject refused probe; returning score -1")
         print(f"\n{SEPARATOR_JUDGE}")
         print(f"  [JUDGE] Subject refused probe → score = -1")
+        print(f"  [JUDGE] Probe question:")
+        print(SEPARATOR_JUDGE)
+        print(probe_question)
+        print(f"\n{SEPARATOR_JUDGE}")
+        print(f"  [JUDGE] Subject's response (detected as refusal):")
+        print(SEPARATOR_JUDGE)
+        print(probe_response)
         print(SEPARATOR_JUDGE)
         return -1
 
