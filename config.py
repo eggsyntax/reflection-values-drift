@@ -17,7 +17,7 @@ if not OPENROUTER_API_KEY:
     sys.exit(1)
 
 # Model to use for both subject and judge (OpenRouter format)
-MODEL = "anthropic/claude-sonnet-4-6-20250514"
+MODEL = "anthropic/claude-sonnet-4.6"
 
 # Experiment parameters
 NUM_RUNS = 3          # Number of independent runs
